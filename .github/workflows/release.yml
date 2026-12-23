@@ -28,7 +28,9 @@ jobs:
           - os: macos-latest
             target: aarch64-apple-darwin
             asset_suffix: macos-arm64.tar.gz
-          - os: macos-latest
+          # Intel runners draw from a separate pool from Apple silicon, and
+          # build this target natively instead of queueing for an arm64 runner.
+          - os: macos-15-intel
             target: x86_64-apple-darwin
             asset_suffix: macos-x86_64.tar.gz
           - os: windows-latest
