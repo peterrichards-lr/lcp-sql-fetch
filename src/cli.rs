@@ -19,6 +19,15 @@ pub enum DatabaseType {
     Mysql,
 }
 
+/// Which of the database users Liferay Cloud gives the service's container.
+#[derive(ValueEnum, Clone, Debug, PartialEq)]
+pub enum ContainerCredentials {
+    /// LCP_SECRET_DATABASE_READONLY_USER and its password
+    Readonly,
+    /// LCP_SECRET_DATABASE_USER and LCP_SECRET_DATABASE_PASSWORD
+    Admin,
+}
+
 #[derive(Subcommand)]
 pub enum AppCommands {
     /// Executes a local SQL script on a Liferay Cloud database and downloads the result.
@@ -44,12 +53,24 @@ pub enum AppCommands {
         output: std::path::PathBuf,
 
         /// Database username. Defaults to the project-environment ID (read-only user).
-        #[arg(short = 'u', long)]
+        #[arg(short = 'u', long, conflicts_with = "container_credentials")]
         user: Option<String>,
 
         /// Database password. If missing, the tool will check the LCP_DB_PASSWORD environment variable or prompt securely.
-        #[arg(short = 'P', long, env = "LCP_DB_PASSWORD")]
+        #[arg(
+            short = 'P',
+            long,
+            env = "LCP_DB_PASSWORD",
+            conflicts_with = "container_credentials"
+        )]
         password: Option<String>,
+
+        /// Use the database credentials Liferay Cloud already gives the
+        /// container instead of a user and password: read-only by default,
+        /// or `admin` for the full user. Nothing is prompted for, passed or
+        /// echoed; the variables are expanded inside the container.
+        #[arg(long, value_enum, num_args = 0..=1, default_missing_value = "readonly")]
+        container_credentials: Option<ContainerCredentials>,
 
         /// Bypass the safety warning for destructive SQL statements (UPDATE, DELETE, etc.).
         #[arg(long)]

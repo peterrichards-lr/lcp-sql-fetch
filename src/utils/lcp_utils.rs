@@ -15,7 +15,26 @@ pub struct SqlExecutionContext<'a> {
     pub output_filename: &'a str,
     pub database_type: &'a crate::cli::DatabaseType,
     pub user: &'a str,
+    pub container_credentials: Option<&'a crate::cli::ContainerCredentials>,
     pub verbose: bool,
+}
+
+/// The shell assignments that select the container's own credentials. Each `$`
+/// is escaped for Tcl, so `expect` sends it as is and the container's shell
+/// expands it: the values never leave the container.
+fn container_credentials_env(
+    kind: &crate::cli::ContainerCredentials,
+) -> (&'static str, &'static str) {
+    match kind {
+        crate::cli::ContainerCredentials::Readonly => (
+            "\\$LCP_SECRET_DATABASE_READONLY_USER",
+            "\\$LCP_SECRET_DATABASE_READONLY_USER_PASSWORD",
+        ),
+        crate::cli::ContainerCredentials::Admin => (
+            "\\$LCP_SECRET_DATABASE_USER",
+            "\\$LCP_SECRET_DATABASE_PASSWORD",
+        ),
+    }
 }
 
 pub fn check_expect_available() -> anyhow::Result<()> {
@@ -197,7 +216,22 @@ pub fn run_sql_via_expect(ctx: SqlExecutionContext) -> anyhow::Result<()> {
     let escaped_password = ctx.password.replace("'", "'\\''");
     let remote_output_path = format!("/mnt/persistent-storage/{}", ctx.output_filename);
 
-    let db_cmd = match ctx.database_type {
+    let db_cmd = if let Some(kind) = ctx.container_credentials {
+        let (user, password) = container_credentials_env(kind);
+        let database = "\\${LCP_SECRET_DATABASE_NAME:-lportal}";
+
+        match ctx.database_type {
+            crate::cli::DatabaseType::Psql => format!(
+                "export PGPASSWORD={} && psql -v ON_ERROR_STOP=1 -U {} -d {} -f /tmp/query.sql > {} 2>&1",
+                password, user, database, remote_output_path
+            ),
+            crate::cli::DatabaseType::Mysql => format!(
+                "export MYSQL_PWD={} && mysql --abort-on-error -u {} {} < /tmp/query.sql > {} 2>&1",
+                password, user, database, remote_output_path
+            ),
+        }
+    } else {
+        match ctx.database_type {
         crate::cli::DatabaseType::Psql => format!(
             "export PGPASSWORD='{}' && psql -v ON_ERROR_STOP=1 -U {} -d lportal -f /tmp/query.sql > {} 2>&1",
             escaped_password, ctx.user, remote_output_path
@@ -206,6 +240,7 @@ pub fn run_sql_via_expect(ctx: SqlExecutionContext) -> anyhow::Result<()> {
             "export MYSQL_PWD='{}' && mysql --abort-on-error -u {} lportal < /tmp/query.sql > {} 2>&1",
             escaped_password, ctx.user, remote_output_path
         ),
+        }
     };
 
     let escaped_content = ctx

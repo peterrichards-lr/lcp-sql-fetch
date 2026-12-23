@@ -21,6 +21,7 @@ fn main() -> anyhow::Result<()> {
             output,
             user,
             password,
+            container_credentials,
             force,
             database_type,
         } => {
@@ -57,10 +58,15 @@ fn main() -> anyhow::Result<()> {
             let lcp = LcpClient::new()?;
             lcp.validate_project(&project_id)?;
 
-            // 6. Password Secure Prompt (Include user in prompt)
-            let pwd = match password {
-                Some(p) => p,
-                None => lcp_utils::prompt_password(&project_id, &db_user)?,
+            // 6. Password Secure Prompt (Include user in prompt), unless the
+            //    container's own credentials are used
+            let pwd = if container_credentials.is_some() {
+                String::new()
+            } else {
+                match password {
+                    Some(p) => p,
+                    None => lcp_utils::prompt_password(&project_id, &db_user)?,
+                }
             };
 
             // 7. Instance Discovery
@@ -81,6 +87,7 @@ fn main() -> anyhow::Result<()> {
                 output_filename: &remote_output_filename,
                 database_type: &database_type,
                 user: &db_user,
+                container_credentials: container_credentials.as_ref(),
                 verbose: args.verbose,
             });
 
