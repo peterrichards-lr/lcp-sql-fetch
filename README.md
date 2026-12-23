@@ -100,6 +100,7 @@ Global options:
 - `-o, --output <OUTPUT>`: Local path for the result file [default: `output.txt`]
 - `-u, --user <USER>`: Database username [default: the project-environment ID, e.g. `lfrprj-dev`, which is the read-only user]
 - `-P, --password <PASSWORD>`: Database password (optional, prompted securely if missing) [env: `LCP_DB_PASSWORD`]
+- `--container-credentials [readonly|admin]`: Use the database credentials Liferay Cloud already gives the service's container instead of `--user` and `--password`. `readonly` (the default when the value is left out) uses `LCP_SECRET_DATABASE_READONLY_USER`; `admin` uses `LCP_SECRET_DATABASE_USER`, for scripts that change data. Nothing is prompted for, passed or echoed: the variables are expanded inside the container.
 - `-d, --database-type <DATABASE_TYPE>`: Database type, `psql` or `mysql` [default: `psql`]
 - `--force`: Skip the confirmation for scripts containing data-modifying SQL keywords
 
@@ -110,6 +111,12 @@ You can provide the database password in three ways (in order of precedence):
 1. **Command Line Argument:** Use `-P` or `--password`.
 2. **Environment Variable:** Set the `LCP_DB_PASSWORD` variable.
 3. **Interactive Prompt:** If neither of the above is provided, the tool prompts you securely.
+
+Or skip it altogether with `--container-credentials`, which uses the credentials already in the service's container, so you never need to know the password:
+
+```bash
+lcp-sql-fetch fetch -p lfrprj -e uat -f examples/list_tables.sql --container-credentials
+```
 
 ### Output
 

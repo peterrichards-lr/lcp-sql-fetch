@@ -7,7 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-_Nothing yet._
+### Added
+
+- `--container-credentials [readonly|admin]`: run the script with the database credentials Liferay Cloud already gives the service's container (`LCP_SECRET_DATABASE_READONLY_USER` by default, or `LCP_SECRET_DATABASE_USER` with `admin`) instead of `--user` and `--password`. No password is prompted for, passed on the command line or echoed; the variables are expanded inside the container.
 
 ## [1.0.3] - 2026-11-11
 
