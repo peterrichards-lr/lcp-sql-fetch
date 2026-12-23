@@ -7,9 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+_Nothing yet._
+
+## [1.1.0] - 2026-12-23
+
 ### Added
 
 - `--container-credentials [readonly|admin]`: run the script with the database credentials Liferay Cloud already gives the service's container (`LCP_SECRET_DATABASE_READONLY_USER` by default, or `LCP_SECRET_DATABASE_USER` with `admin`) instead of `--user` and `--password`. No password is prompted for, passed on the command line or echoed; the variables are expanded inside the container.
+
+### Changed
+
+- Document that Homebrew and Scoop pick up new releases automatically.
+- Build the macOS x86_64 release binary natively on an Intel runner, and cancel superseded CI runs.
+- Update Rust dependencies:
+  - `execute` 0.2.15 → 0.3.0
+  - `anyhow` 1.0.101 → 1.0.104
+  - `serde` 1.0.228 → 1.0.229
+  - `serde_json` 1.0.149 → 1.0.154
+  - `clap` 4.5.59 → 4.5.60
+- Update GitHub Actions:
+  - `dtolnay/rust-toolchain` (pinned commit updated)
 
 ## [1.0.3] - 2026-11-11
 
